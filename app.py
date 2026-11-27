@@ -3,7 +3,7 @@ from urllib.parse import urlparse
 from flask import Flask, request, Response, abort, render_template_string
 
 app = Flask(__name__)
-PASSCODE = os.environ.get("APP_PASSCODE", "")
+PASSCODE = os.environ.get("APP_PASSCODE", "").strip()
 MAX_PARALLEL = int(os.environ.get("MAX_PARALLEL", "1"))
 FMT = os.environ.get("YTDLP_FORMAT", "best[ext=mp4][height<=720]/best[height<=720]/best")
 sem = threading.Semaphore(MAX_PARALLEL)
@@ -57,9 +57,9 @@ def dl():
     ip = client_ip()
     if locked(ip):
         return render_template_string(PAGE, msg="Too many wrong passcodes. Try again in 15 minutes."), 429
-    if not PASSCODE or not hmac.compare_digest(request.form.get("code", ""), PASSCODE):
+    if not PASSCODE or not hmac.compare_digest(request.form.get("code", "").strip(), PASSCODE):
         c, t = fails.get(ip, (0, time.time())); fails[ip] = (c + 1, t)
-        return render_template_string(PAGE, msg="Wrong passcode."), 403
+        return render_template_string(PAGE, msg="Wrong passcode. (Any length works; check for typos.)"), 403
     url = request.form.get("url", "").strip()
     if not safe_url(url):
         return render_template_string(PAGE, msg="Use a public https video link."), 400
